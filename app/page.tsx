@@ -1,65 +1,180 @@
-import Image from "next/image";
+"use client";
+
+import { useRef, useState } from "react";
+import ImageCropModal from "./components/ImageCropModal";
+import PromptTxtPanel from "./components/PromptTxtPanel";
 
 export default function Home() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // image
+  const [originalImage, setOriginalImage] = useState<string | null>(null);
+  const [croppedImage, setCroppedImage] = useState<string | null>(null);
+
+  // crop
+  const [showCrop, setShowCrop] = useState(false);
+  const [ratio, setRatio] = useState<"1:1" | "9:16" | "16:9">("1:1");
+
+  const handleFile = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    setOriginalImage(url);
+    setCroppedImage(null);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  };
+
+  const previewImage = croppedImage || originalImage;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="h-screen w-screen overflow-hidden bg-[#F6F8FC] text-slate-900">
+      <section className="grid h-full grid-cols-[360px_1fr] gap-6 p-6
+        max-xl:grid-cols-[320px_1fr]
+        max-lg:grid-cols-[300px_1fr]">
+
+        {/* LEFT */}
+        <aside className="flex h-full flex-col gap-4">
+
+          {/* Base Image */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-4">
+            <h3 className="mb-2 text-sm font-medium text-slate-700">
+              Base Image
+            </h3>
+
+            <div
+              onClick={() => !previewImage && fileInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={handleDrop}
+              className="group relative h-32 cursor-pointer overflow-hidden
+                rounded-xl border-2 border-dashed border-slate-300
+                bg-slate-50 transition hover:bg-slate-100"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              {previewImage ? (
+                <img
+                  src={previewImage}
+                  alt="Preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center">
+                  <span className="text-sm text-slate-400">
+                    Drop image or click to upload
+                  </span>
+                </div>
+              )}
+
+              {previewImage && (
+                <>
+                  <div className="absolute inset-0 bg-black/30 opacity-0 transition group-hover:opacity-100" />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowCrop(true);
+                    }}
+                    className="absolute bottom-2 right-2 rounded-lg bg-white/90
+                      px-3 py-1 text-xs font-medium text-slate-700 shadow
+                      opacity-0 transition group-hover:opacity-100"
+                  >
+                    ✂ Crop
+                  </button>
+                </>
+              )}
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFile(file);
+              }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          </div>
+
+          {/* PROMPT TXT COMPONENT */}
+          <PromptTxtPanel />
+
+          {/* Settings */}
+          <div className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col gap-4">
+            <h3 className="text-sm font-medium text-slate-700">
+              Settings
+            </h3>
+
+            <div>
+              <p className="mb-1 text-xs text-slate-500">
+                Number of Images
+              </p>
+              <div className="flex gap-2">
+                {["10", "20", "40"].map((n) => (
+                  <span
+                    key={n}
+                    className="rounded-lg bg-slate-100 px-4 py-2 text-xs text-slate-600"
+                  >
+                    {n}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1 text-xs text-slate-500">
+                Ratio
+              </p>
+              <div className="flex gap-2">
+                {["1:1", "9:16", "16:9"].map((r) => (
+                  <span
+                    key={r}
+                    onClick={() => setRatio(r as any)}
+                    className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-medium
+                      ${ratio === r
+                        ? "bg-blue-100 text-blue-600"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+                  >
+                    {r}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-auto">
+            <button className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3 text-sm font-semibold text-white">
+              ✦ Generate
+            </button>
+          </div>
+        </aside>
+
+        {/* RIGHT */}
+        <section className="flex h-full items-center justify-center rounded-2xl bg-white border border-slate-200">
+          <div className="text-center text-slate-400">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+              🖼️
+            </div>
+            <p className="text-sm">
+              Your generated images will appear here
+            </p>
+          </div>
+        </section>
+      </section>
+
+      {/* Crop Modal */}
+      {showCrop && originalImage && (
+        <ImageCropModal
+          image={originalImage}
+          ratio={ratio}
+          onCancel={() => setShowCrop(false)}
+          onApply={(cropped) => {
+            setCroppedImage(cropped);
+            setShowCrop(false);
+          }}
+        />
+      )}
+    </main>
   );
 }
